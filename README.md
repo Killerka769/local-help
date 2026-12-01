@@ -25,6 +25,14 @@
 
 Аудит: [`AUDIT.md`](./AUDIT.md). Этот README описывает проект **после** точечных фиксов аудита.
 
+**Фронтенд (UI, формы, стили, хуки)** — отдельная документация, чтобы сопровождать проект без агента:
+
+- оглавление: [`docs/README.md`](./docs/README.md)
+- архитектура папок, layout, стейт, хуки: [`docs/frontend-architecture.md`](./docs/frontend-architecture.md)
+- SCSS, цвета, как менять тему: [`docs/frontend-styles.md`](./docs/frontend-styles.md)
+- все формы и how-to: [`docs/frontend-forms.md`](./docs/frontend-forms.md)
+- грабли, сборка, чего в продукте нет: [`docs/frontend-pitfalls.md`](./docs/frontend-pitfalls.md)
+
 ---
 
 ## Стек
@@ -54,7 +62,7 @@ local-help/
     feed/                   публичная лента заявок
     login/  register/
     forgot-password/        честно: «пишите в поддержку», формы сброса нет
-    reset-password/         оставлено на будущее, сейчас путь мёртвый
+    reset-password/         форма по ?token= из admin reset-link
     requests/               мои заявки; new — создать; [id] — карточка
     offers/                 редирект на /profile/offers; [id] — отклик
     profile/                свой профиль; [id] — чужой; offers, favorites, notifications
@@ -64,8 +72,10 @@ local-help/
     blocked/                страница для забаненного
     advertising/            форма рекламы, не рекламировать до трафика
     api/                    все HTTP-эндпоинты, см. таблицу ниже
-    components/             UI: Header, Footer, FeedCard, PasswordInput, …
-    sitemap.ts  robots.ts  layout.tsx
+    components/             общие UI (Header, Footer, FeedCard, модалки отзывов/жалоб)
+    sitemap.ts  robots.ts  layout.tsx  providers.tsx  globals.scss
+  hooks/                    клиент: useAuth, useFeed, useRequests, админ-хуки
+  docs/                     техдока фронтенда (не продукт)
   lib/                      серверные хелперы (не React)
     auth.ts                 requireUser / requireAdmin / requireSuperAdmin + sessionVersion
     jwt.ts                  секрет JWT, URL сайта
@@ -80,7 +90,6 @@ local-help/
     rateLimit.ts            слабый in-memory лимит (на Vercel почти не шарится)
     avatar.ts               https-only, без private-хостов
     adminLog.ts             журнал действий админа
-  hooks/                    клиентские запросы к API (useAuth, useFeed, …)
   utils/                    badWords.ts (мат, телефоны в тексте), phoneValidation.ts
   prisma/
     schema.prisma           модели
@@ -146,8 +155,8 @@ copy .env.example .env.local
 | `JWT_SECRET` | да | ≥32 случайных символа. Иначе API падает при проверке токена |
 | `CRON_SECRET` | да на проде | Bearer для крона истечения заявок |
 | `NEXT_PUBLIC_SITE_URL` | нет, пока нет домена | `https://ваш-домен.ru` без `/` в конце |
-| `NEXT_PUBLIC_SUPPORT_EMAIL` | нет | дефолт в `lib/support.ts` |
-| `NEXT_PUBLIC_SUPPORT_TELEGRAM` | нет | ник без `@` |
+| `NEXT_PUBLIC_SUPPORT_CONTACT` | да перед людьми | один контакт: почта или `@telegram`, читает `lib/support.ts` |
+| `SUPPORT_CONTACT` | серверный дубль | то же значение, если клиентский NEXT_PUBLIC пуст |
 | `RESEND_API_KEY` / `EMAIL_FROM` | нет | не включать, пока нет домена и рабочей доставки |
 | `SUPER_ADMIN_PHONE` | **удалена** | не используется, не добавлять |
 
@@ -367,6 +376,20 @@ curl -H "Authorization: Bearer ВАШ_CRON_SECRET" https://ВАШ-ДЕПЛОЙ/a
 | Сборка падает на sitemap | `DATABASE_URL` недоступен на этапе build; sitemap ловит ошибку и отдаёт статику, но generate Prisma всё равно нужен |
 
 Откат фронта: Instant Rollback в Vercel. База сама не откатится — бэкап хостера Postgres.
+
+---
+
+## Фронтенд: коротко для сопровождения
+
+Бэкенд — `app/api/**`, `lib/`, `prisma/`, `middleware.ts`. UI — Client Components + SCSS-модули + TanStack Query. Tailwind, shadcn, Zustand, Server Actions, тосты — нет.
+
+- Все страницы получают Header/Footer из `app/layout.tsx`. Новая ссылка в меню: править и десктоп, и бургер в `app/components/layout/Header/Header.tsx`.
+- Данные: `fetch("/api/...")` из `hooks/` или инлайн в page. Cookie `token` уходит сама.
+- Формы с Zod: логин, регистрация, новая заявка, профиль. Остальное — `useState`. Карта: [`docs/frontend-forms.md`](./docs/frontend-forms.md).
+- Цвет `#2563eb` захардкожен в десятках `*.module.scss`, не только в `app/globals.scss`. Как менять: [`docs/frontend-styles.md`](./docs/frontend-styles.md).
+- `npm run lint` падает на старых `any` (~42 error). `tsc` и `build` — зелёные. Подробности: [`docs/frontend-pitfalls.md`](./docs/frontend-pitfalls.md).
+
+Нет корзины, оплаты, PWA, Метрики, Telegram-бота, загрузки файлов. Манифест указан в metadata, файла `public/manifest.json` нет.
 
 ---
 
